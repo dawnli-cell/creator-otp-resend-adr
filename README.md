@@ -125,4 +125,5 @@ Quick start is above. For a real deployment you'll also need: The details below 
 
 ## Further reading
 
+- [SMS OTP Login Recovery — Template Ownership Beyond Delivery Status Polling](docs/sms-otp-login-recovery-template-ownership-beyond-10zw3b.md)
 - [Transactional SMS Alerts: Queued API Beats Inline Service on 3 Scheduled Delivery Rules](docs/transactional-sms-alerts-queued-api-beats-inline-u3tldr.md)
