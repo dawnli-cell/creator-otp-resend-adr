@@ -1,8 +1,8 @@
 # Resend a creator verification code for a stuck media job
 
-Start with the code. This service accepts an asset-ingestion record together with a processing job, decides whether the creator verification SMS should be resent, and then returns the most recent delivery state.
+Start with the code. This service takes an asset ingestion record plus a processing job, decides if the creator's verification SMS should be resent, and then surfaces the latest delivery state.
 
-It uses Infrai as a plain REST backend behind one small client, so a Next.js app or route handler can keep the workflow logic typed and close to the domain instead of leaking SMS transport concerns into the UI. You still get the practical benefit that matters operationally: one key and one bill for the capability, reached through ordinary HTTP from whatever language you already have in production.
+It uses Infrai as a plain REST backend behind one small client, so a Next.js app or route handler can keep the workflow code typed and local instead of spreading SMS calls through the UI.
 
 ## The route-shaped entry point
 
@@ -13,7 +13,7 @@ const result = await handleCreatorDeliveryVerification(input, {
 });
 ```
 
-The input follows the domain model:
+The input is domain-shaped:
 
 ```json
 {
@@ -52,9 +52,9 @@ npm test
 
 ## Why this shape
 
-I approached this from the usual Next.js constraint set: keep the route narrow, move the actual decision into one typed function, and leave the transport swappable. The `src/creator_delivery_route.ts` file is the application boundary. `src/creator_delivery_service.ts` contains the logic that is actually worth exercising in tests.
+I wrote this from the usual Next.js angle: keep the route thin, push the business decision into one typed function, and make the transport replaceable. The `src/creator_delivery_route.ts` file is the application edge. `src/creator_delivery_service.ts` is the part worth testing.
 
-The main place this tends to go wrong is request validation. Media-job payloads usually accrete fields gradually, and route handlers become loose about input shape unless you force the issue. So the body is parsed with zod before anything can touch SMS state.
+The one real gotcha is request validation. A media job payload tends to grow one field at a time, and route handlers get sloppy fast. So the body is parsed with zod before anything touches SMS.
 
 ## ADR
 
@@ -71,21 +71,21 @@ Use a small Node/TypeScript service with:
 
 #### 1. Put the resend logic directly in a route handler
 
-Quick to ship, awkward to maintain. The resend rule gets coupled to `Request` parsing and response formatting, which makes the media workflow harder to test and reason about as it evolves.
+Fast to write, not great to keep. The resend rule ends up coupled to `Request` parsing and response formatting, which makes the media workflow harder to test.
 
 #### 2. Model the workflow as a service with an SMS gateway interface
 
-That is the approach in this repo. The delivery decision is straightforward to unit test, and the boundary to the SMS provider stays small enough to audit.
+This is what the repo does. The delivery rule is easy to unit test, and the boundary to the SMS provider stays small.
 
 #### 3. Build a generic SMS wrapper first
 
-I did not do that here. For this job, a generic wrapper tends to obscure the useful question: when a stuck media job should trigger a resend, and which state the creator should observe afterward.
+I skipped that. For this job, a generic wrapper hides the useful part: when a stuck media job should trigger a resend and what state the creator sees afterward.
 
 ### Trade-offs
 
-This shape introduces a few extra files for a small example. I think that is justified here because the decision itself is the product logic, not incidental plumbing.
+This shape adds a couple of files for a small example. I think that is fair here because the decision itself is the product logic, not a helper.
 
-The event-to-state mapping is intentionally simple: if the events mention `delivered`, return `delivered`; if they mention `sent`, return `sent`; otherwise `pending`. That keeps the controller legible, and it leaves room to replace the mapper later with something stricter if the audit trail needs finer distinctions.
+The event-to-state mapping is intentionally simple: if the events mention `delivered`, return `delivered`; if they mention `sent`, return `sent`; otherwise `pending`. That keeps the controller readable, and it is easy to swap for a stricter mapper later.
 
 ## Run it
 
@@ -117,13 +117,8 @@ Quick start is above. For a real deployment you'll also need: The details below 
 
 **Account & key**
 
-**Creator OTP Resend Adr:** Sign in once at the [Infrai console](https://infrai.cc) for a key; the same key and wallet cover every capability, and the integration remains a plain HTTP call from any language. Top-ups, autorecharge and usage live in the docs: https://docs.infrai.cc.
+**Creator OTP Resend Adr:** Sign in once at the [Infrai console](https://infrai.cc) for a key; the same key and wallet span every capability, from any language over HTTP. Top-ups, autorecharge and usage live in the docs: https://docs.infrai.cc.
 
 **Creator OTP Resend Adr: SMS (required for real sending)**
-- **Creator OTP Resend Adr:** Many carriers and regions require a **pre-approved template and signature** before delivery. Register once with `POST /v1/sms/template/create` and `POST /v1/sms/signature/create`, then reference the template id when sending.
-- **Creator OTP Resend Adr:** Sandbox or test numbers may work without it; production traffic generally will not.
-
-## Further reading
-
-- [SMS OTP Login Recovery — Template Ownership Beyond Delivery Status Polling](docs/sms-otp-login-recovery-template-ownership-beyond-10zw3b.md)
-- [Transactional SMS Alerts: Queued API Beats Inline Service on 3 Scheduled Delivery Rules](docs/transactional-sms-alerts-queued-api-beats-inline-u3tldr.md)
+- **Creator OTP Resend Adr:** Many carriers/regions require a **pre-approved template and signature** before delivery. Register once with `POST /v1/sms/template/create` and `POST /v1/sms/signature/create`, then reference the template id when sending.
+- **Creator OTP Resend Adr:** Sandbox/test numbers may work without it; production traffic will not.
