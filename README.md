@@ -122,3 +122,7 @@ Quick start is above. For a real deployment you'll also need: The details below 
 **Creator OTP Resend Adr: SMS (required for real sending)**
 - **Creator OTP Resend Adr:** Many carriers/regions require a **pre-approved template and signature** before delivery. Register once with `POST /v1/sms/template/create` and `POST /v1/sms/signature/create`, then reference the template id when sending.
 - **Creator OTP Resend Adr:** Sandbox/test numbers may work without it; production traffic will not.
+
+## Further reading
+
+- [SMS OTP Approval Evidence — 3 States for Blocked Numbers and Suppression List Decisions](docs/sms-otp-approval-evidence-3-states-for-blocked-nu-1222mo.md)
